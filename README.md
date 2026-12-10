@@ -137,3 +137,9 @@ another folder. Supplier files never contain your own details.
 
 The tests build their own made-up documents; real documents never go into the
 repository (`samples/` and `*.pdf` are ignored).
+
+## License
+
+[GNU Affero General Public License v3.0 or later](LICENSE). pdfodactyl uses
+[PyMuPDF](https://pymupdf.readthedocs.io), which is licensed under the AGPL as
+well.
