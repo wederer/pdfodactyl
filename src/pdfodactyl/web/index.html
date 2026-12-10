@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>pdfodactyl · review</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="mark"></span>pdfodactyl</div>
+    <nav id="tabs" class="tabs"></nav>
+    <div class="spacer"></div>
+    <label class="switch" title="Show the pages the way the blacked-out copy will look">
+      <input type="checkbox" id="preview"><span>Show result</span>
+    </label>
+    <button id="finish" class="ghost">Finish</button>
+  </header>
+  <div class="layout">
+    <aside id="side" class="side"></aside>
+    <main id="pages" class="pages"></main>
+  </div>
+  <div id="toast" class="toast" hidden></div>
+  <script src="/app.js"></script>
+</body>
+</html>

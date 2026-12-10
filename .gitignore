@@ -1,0 +1,15 @@
+# real documents and personal data never go into the repository
+samples/
+*.pdf
+profile.toml
+suppliers/
+
+# Python
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+
+# local tooling
+.claude/launch.json
+.claude/.cc-writes/
