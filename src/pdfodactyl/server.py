@@ -139,6 +139,7 @@ def make_handler(session: Session, server_ref: list[ThreadingHTTPServer], lifeti
                         {str(k): bool(v) for k, v in body.get("enabled", {}).items()},
                         list(body.get("manual", [])),
                         body.get("remember"),
+                        body.get("outName"),
                     )
                     return self._json({"doc": result, "state": session.state()})
                 if url.path in ("/api/reveal", "/api/open"):

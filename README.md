@@ -5,10 +5,15 @@ share them, so that only the items and prices remain.
 
 - **Really removes** what is under each box (text, image pixels and drawings),
   instead of drawing a black rectangle on top.
-- **Cleans the file**: document properties, XMP metadata, comments, links,
-  attachments, form data and invisible text are removed too.
+- **Cleans the file**: document properties, XMP metadata (also when attached to
+  single pages or images), program data, photo metadata in images (EXIF, IPTC),
+  comments, links, attachments, form data and invisible text are removed too.
+- **Cleans the file name**: names, addresses and phone numbers in the original's
+  file name are left out of the copy's name (`Angebot_Mustermann.pdf` becomes
+  `Angebot_geschwärzt.pdf`).
 - **Checks the result**: after saving, it reads the new file again and confirms
-  that nothing under the boxes and none of your details can be found.
+  that nothing under the boxes, none of your details, no metadata and nothing
+  in the file name gives anyone away.
 - **Learns each supplier**: the first document from a supplier is reviewed in
   your browser; the next one opens with the same areas already marked.
 - Runs only on your computer. The review page is served on `127.0.0.1`.
@@ -56,7 +61,8 @@ On the review page:
    you add can be repeated on every page.
 3. **Show result** previews the pages as they will look.
 4. **Schwärzen** writes `<name>_geschwärzt.pdf` next to the original (the
-   original is never changed), then shows the checks. With "Remember this
+   original is never changed), then shows the checks. The name above the button
+   can be changed; it says which names or addresses were left out of it. With "Remember this
    supplier" ticked, your choices are saved for the next document.
 
 ## Right-click in Finder (macOS)

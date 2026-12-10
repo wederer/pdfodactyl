@@ -57,6 +57,7 @@ function initLocal(doc, force = false) {
     enabled,
     manual: [],
     remember: { enabled: true, name: doc.supplier ? doc.supplier.name : "" },
+    outName: doc.outName,
     dirty: false,
     open: { you: true, person: true, manual: true },
   };
@@ -275,9 +276,20 @@ function resultCard(d) {
 }
 
 function goButton(d) {
+  const loc = L();
   const btn = h("button", { class: "primary", disabled: S.busy, onclick: () => applyDoc() },
     S.busy ? "Working…" : d.done ? "Schwärzen again" : "Schwärzen");
-  return h("div", { class: "go" }, btn, h("div", { class: "sub" }, "→ ", d.outName));
+  const name = h("input", {
+    type: "text", value: loc.outName || d.outName, spellcheck: "false", "aria-label": "File name of the blacked-out copy",
+    oninput: (e) => { loc.outName = e.target.value; loc.dirty = true; },
+  });
+  const removed = d.nameRemoved || [];
+  return h("div", { class: "go" },
+    h("label", { class: "outname" }, h("span", { class: "sub" }, "Save as"), name),
+    removed.length
+      ? h("div", { class: "removed" }, "Left out of the file name: ", removed.map((r) => `„${r}“`).join(", "))
+      : null,
+    btn);
 }
 
 function pct(v, total) { return `${(v / total) * 100}%`; }
@@ -420,6 +432,7 @@ async function applyDoc() {
       enabled: loc.enabled,
       manual: loc.manual.map((m) => ({ page: m.page, rect: m.rect, allPages: m.allPages })),
       remember: loc.remember,
+      outName: loc.outName,
     });
     loc.dirty = false;
     loadState(res.state);

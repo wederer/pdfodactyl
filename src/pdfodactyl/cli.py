@@ -84,6 +84,8 @@ def cmd_batch(args: argparse.Namespace) -> int:
         report = session.apply_all_enabled(d)
         mark = "✓" if report.ok else "!"
         print(f"{mark} {d.path.name} → {d.out.name}  ({a.supplier.name})")
+        if d.name_removed:
+            print(f"    file name: left out {', '.join(repr(x) for x in d.name_removed)}")
         for c in report.checks:
             if not c.ok:
                 print(f"    ✕ {c.name}: {c.detail}")

@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import secrets
 import threading
+import unicodedata
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import pymupdf
 
-from . import config, detect, learn, redact
+from . import config, detect, filename, learn, redact
 from .detect import CATEGORIES, Analysis, Candidate
 
 RENDER_ZOOM = 2.0
@@ -25,6 +26,8 @@ class DocState:
     report: redact.Report | None = None
     supplier_file: Path | None = None
     images: dict[int, bytes] = field(default_factory=dict)
+    name_removed: list[str] = field(default_factory=list)  # taken out of the output file name
+    custom_name: str | None = None  # typed on the review page
 
     @property
     def done(self) -> bool:
@@ -47,6 +50,7 @@ class Session:
         self.token = secrets.token_urlsafe(16)
         self.profile = config.load_profile()
         self.suppliers = config.load_suppliers()
+        self.out_dir = out_dir
         self.docs = [DocState(i, p, redact.output_path(p, out_dir)) for i, p in enumerate(paths)]
         for d in self.docs:
             self._analyse(d)
@@ -58,6 +62,44 @@ class Session:
         except Exception as exc:  # a broken or protected file should not stop the others
             d.analysis = None
             d.error = f"{type(exc).__name__}: {exc}"
+        self._name_output(d)
+
+    # -- the output file name ------------------------------------------------------
+
+    def _name_terms(self, d: DocState, cands: list[Candidate] | None = None) -> list[str]:
+        a = d.analysis
+        if a is None:
+            return filename.terms(self.profile)
+        extra = []
+        for name in [a.supplier.name if a.supplier else a.supplier_guess] + (a.supplier.always if a.supplier else []):
+            if name:
+                extra += [name, *name.split()]
+        return filename.terms(self.profile, a.candidates if cands is None else cands, extra)
+
+    def _name_output(self, d: DocState) -> None:
+        """Name the copy after the original, minus any names or addresses in it."""
+        folder = self.out_dir or d.path.parent
+        if d.custom_name:
+            d.out = folder / d.custom_name
+            return
+        stem, d.name_removed = filename.clean(unicodedata.normalize("NFC", d.path.stem), self._name_terms(d))
+        out = folder / f"{stem}{redact.SUFFIX}.pdf"
+        taken = {o.out for o in self.docs if o is not d}
+        n = 2
+        while out in taken:  # two originals may clean up to the same name
+            out = folder / f"{stem} {n}{redact.SUFFIX}.pdf"
+            n += 1
+        d.out = out
+
+    def _check_name(self, d: DocState, cands: list[Candidate], report: redact.Report) -> None:
+        found = filename.found_in(d.out.stem, self._name_terms(d, cands))
+        report.checks.append(
+            redact.Check(
+                "The file name gives nothing away",
+                not found,
+                ("it contains " + ", ".join(repr(f) for f in found)) if found else "",
+            )
+        )
 
     # -- JSON for the review page ------------------------------------------------
 
@@ -81,6 +123,7 @@ class Session:
             "path": str(d.path),
             "out": str(d.out),
             "outName": d.out.name,
+            "nameRemoved": d.name_removed,
             "error": d.error,
             "done": d.done,
             "report": d.report.to_json() if d.report else None,
@@ -112,12 +155,22 @@ class Session:
 
     # -- applying ------------------------------------------------------------------
 
-    def apply(self, doc_id: int, enabled: dict[str, bool], manual: list[dict], remember: dict | None) -> dict:
+    def apply(
+        self,
+        doc_id: int,
+        enabled: dict[str, bool],
+        manual: list[dict],
+        remember: dict | None,
+        out_name: str | None = None,
+    ) -> dict:
         with self.lock:
             d = self.docs[doc_id]
             a = d.analysis
             if a is None:
                 raise ValueError(d.error or "document could not be read")
+            if out_name and filename.sanitise(out_name) != d.out.name:
+                d.custom_name = filename.sanitise(out_name)
+                self._name_output(d)
             cands = [replace(c, enabled=enabled.get(c.id, c.enabled)) for c in a.candidates]
             boxes_manual = self._manual_boxes(d, manual)
             d.report = self._redact(d, cands, boxes_manual)
@@ -154,4 +207,8 @@ class Session:
             pages = range(len(d.analysis.page_sizes)) if m.all_pages else [m.page]
             for p in pages:
                 boxes.append(redact.Box(p, m.rect, m.text if p == m.page else ""))
-        return redact.redact(d.path, boxes, d.out, self.profile)
+        if d.out.resolve() == d.path.resolve():
+            raise ValueError("The blacked-out copy would replace the original. Choose another file name.")
+        report = redact.redact(d.path, boxes, d.out, self.profile)
+        self._check_name(d, cands, report)
+        return report

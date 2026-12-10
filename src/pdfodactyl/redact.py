@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pymupdf
 
-from . import ocr
+from . import metadata, ocr
 from .config import Profile
 from .detect import EMAIL_RE, IBAN_RE, PHONE_RE, VAT_RE, _valid_iban_prefix
 from .textindex import PageText, compact, phone_digits, tokens
@@ -120,6 +120,7 @@ def redact(src: Path, boxes: list[Box], dest: Path, profile: Profile) -> Report:
         )
         doc.set_metadata({})
         doc.del_xml_metadata()
+        metadata.strip(doc)
         doc.set_toc([])
         dest.parent.mkdir(parents=True, exist_ok=True)
         tmp = dest.with_suffix(".tmp.pdf")
@@ -205,6 +206,8 @@ def verify(path: Path, boxes: list[Box], profile: Profile) -> Report:
                 ", ".join(f"{k}={v!r}" for k, v in meta.items()) + (" XMP metadata" if xml else ""),
             )
         )
+        hidden = metadata.find(doc)
+        report.checks.append(Check("No hidden metadata in pages or images", not hidden, "; ".join(hidden[:5])))
         extras = []
         if doc.embfile_count():
             extras.append(f"{doc.embfile_count()} attachments")
@@ -249,6 +252,7 @@ def audit(path: Path, profile: Profile, suppliers: list | None = None) -> list[s
             findings.append("XMP metadata present")
         if doc.embfile_count():
             findings.append(f"{doc.embfile_count()} attached files")
+        findings += metadata.find(doc)
         for page in doc:
             n = page.number + 1
             for link in page.get_links():
@@ -270,6 +274,12 @@ def audit(path: Path, profile: Profile, suppliers: list | None = None) -> list[s
     finally:
         doc.close()
     analysis = analyse(path, profile, suppliers or [])
+    from . import filename
+
+    extra = [analysis.supplier.name if analysis.supplier else analysis.supplier_guess]
+    in_name = filename.found_in(path.stem, filename.terms(profile, analysis.candidates, [*extra, *extra[0].split()]))
+    if in_name:
+        findings.insert(0, "File name contains " + ", ".join(repr(x) for x in in_name))
     for c in analysis.candidates:
         if c.category != "layout":
             findings.append(f"page {c.page + 1}: {CATEGORIES[c.category]} ({c.label}) {c.text[:60]!r}")
