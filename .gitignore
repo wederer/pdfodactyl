@@ -13,3 +13,9 @@ __pycache__/
 # local tooling
 .claude/launch.json
 .claude/.cc-writes/
+
+# generated Quick Actions (they contain this machine's path)
+macos/Schnellaktionen/
+
+# macOS Finder metadata
+.DS_Store

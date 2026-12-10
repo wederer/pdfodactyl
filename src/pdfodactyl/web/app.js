@@ -450,6 +450,13 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
+// Tell the server when this tab goes away, so the command (or right-click action) ends.
+// A reload reports this too; the server waits a few seconds for the page to return.
+window.addEventListener("pagehide", () => {
+  if (S.data) navigator.sendBeacon("/api/closed", new Blob([JSON.stringify({ token: S.data.token })], { type: "text/plain" }));
+});
+setInterval(() => fetch("/api/ping").catch(() => {}), 60000);
+
 api("/api/state").then((state) => { loadState(state); render(); }).catch((err) => {
   document.body.replaceChildren(h("div", { class: "empty" }, "Could not load: " + err.message));
 });

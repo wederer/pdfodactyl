@@ -49,3 +49,26 @@ def test_post_without_custom_header_is_refused(server):
     with pytest.raises(urllib.error.HTTPError) as err:
         _open(req)
     assert err.value.code == 403
+
+
+def test_lifetime_stops_after_tab_closes_or_long_idle():
+    from pdfodactyl.server import Lifetime
+
+    now = [0.0]
+    life = Lifetime(clock=lambda: now[0])
+    now[0] = 10_000
+    assert not life.should_stop()  # nobody opened the page yet: keep waiting
+    life.touch(page=True)
+    life.closed()
+    now[0] += 2
+    life.touch()  # a reload came back in time
+    now[0] += 10
+    assert not life.should_stop()
+    life.closed()
+    now[0] += Lifetime.GRACE
+    assert life.should_stop()
+
+    life = Lifetime(clock=lambda: now[0])
+    life.touch(page=True)
+    now[0] += Lifetime.IDLE
+    assert life.should_stop()

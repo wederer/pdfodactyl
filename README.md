@@ -59,6 +59,30 @@ On the review page:
    original is never changed), then shows the checks. With "Remember this
    supplier" ticked, your choices are saved for the next document.
 
+## Right-click in Finder (macOS)
+
+Three Quick Actions put pdfodactyl in Finder's right-click menu under
+**Quick Actions** (Schnellaktionen), for PDFs and folders:
+
+| Action | Does |
+| --- | --- |
+| **Schwärzen** | opens the review page for the selected PDFs |
+| **Schwärzen (bekannte Lieferanten)** | blacks out documents from known suppliers right away, opens the rest on the review page, then shows a summary |
+| **Auf persönliche Daten prüfen** | runs `pdfodactyl check` and shows the result (long reports open in TextEdit) |
+
+```bash
+python3 macos/make_quick_actions.py --install
+```
+
+This builds them in `macos/Schnellaktionen/` with the full path to this
+checkout's `.venv/bin/pdfodactyl` and copies them to `~/Library/Services/`.
+Run it again after moving the project folder. If the actions don't appear,
+check System Settings > General > Login Items & Extensions > Finder, or log out
+and back in. The first time, macOS may ask whether the action may access files
+in Downloads or Google Drive. Output is logged to `~/Library/Logs/pdfodactyl.log`.
+
+The review page ends its command when you click **Finish** or close the tab.
+
 ## How it decides what to black out
 
 | Source | Examples |

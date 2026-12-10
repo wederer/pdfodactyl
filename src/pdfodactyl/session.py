@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import secrets
 import threading
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -43,6 +44,7 @@ def _words_in(page: pymupdf.Page, rect: tuple[float, float, float, float]) -> st
 class Session:
     def __init__(self, paths: list[Path], out_dir: Path | None = None):
         self.lock = threading.RLock()
+        self.token = secrets.token_urlsafe(16)
         self.profile = config.load_profile()
         self.suppliers = config.load_suppliers()
         self.docs = [DocState(i, p, redact.output_path(p, out_dir)) for i, p in enumerate(paths)]
@@ -62,6 +64,7 @@ class Session:
     def state(self) -> dict:
         with self.lock:
             return {
+                "token": self.token,
                 "categories": CATEGORIES,
                 "profile": {
                     "path": str(self.profile.path),
